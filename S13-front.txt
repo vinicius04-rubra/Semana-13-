@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    body{
+        font-family: Arial;
+        background-color: #f0f2f5;
+        padding: 20px;
+    }
+
+    .container{
+        max-width: 900px;
+        margin: auto;
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+    }
+
+    h1{
+        text-align: center;
+        color: #333;
+    }
+
+    input{
+        width: 100%;
+        padding: 10px;
+        margin-top: 10px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+        box-sizing: border-box;
+    }
+
+    button{
+        padding: 10px 15px;
+        border: none;
+        border-radius: 5px;
+        margin-top: 10px;
+        cursor: pointer;
+    }
+
+    .salvar{
+        background-color: #28a745;
+        color: white;
+    }
+
+    .editar{
+        background-color: #ffc107;
+    }
+
+    .excluir{
+        background-color: #dc3545;
+        color: white;
+    }
+
+    .baixar{
+        background-color: #007bff;
+        color: white;
+    }
+
+    table{
+        width: 100%;
+        margin-top: 20px;
+        border-collapse: collapse;
+    }
+
+    table, th, td{
+        border: 1px solid #ccc;
+    }
+
+    th, td{
+        padding: 10px;
+        text-align: center;
+    }
+
+    th{
+        background-color: #eee;
+    }
+
+
+</style>
+
+<title>CRUD Agendamento de Consultas</title>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Sistema de Agendamento</h1>
+    <input type="text" id="nome" placeholder="Nome Completo">
+    <input type="text" id="telefone" placeholder="Telefone">
+    <input type="text" id="especialidade" placeholder="Especialidade">
+    <button class="salvar" onclick="salvarAgendamento()">
+        Salvar Agendamento
+    </button>
+
+    <button class="baixar" onclick="baixarTXT()">
+        Baixar Arquivo TXT
+    </button>
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Telefone</th>
+                <th>Especialidade</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+
+        <tbody id="listaAgendamentos">
+
+        </tbody>
+
+    </table>
+
+</div>
+
+<script>
+
+    let indiceEdicao = -1;
+
+    // CARREGAR DADOS
+
+    function carregarAgendamentos(){
+
+        const agendamentos =
+            JSON.parse(localStorage.getItem("agendamentos")) || [];
+
+        const tabela =
+            document.getElementById("listaAgendamentos");
+
+        tabela.innerHTML = "";
+
+        agendamentos.forEach((agendamento, index) => {
+
+            tabela.innerHTML += `
+                <tr>
+
+                    <td>${agendamento.nome}</td>
+
+                    <td>${agendamento.telefone}</td>
+
+                    <td>${agendamento.especialidade}</td>
+
+                    <td>
+
+                        <button class="editar"
+                            onclick="editarAgendamento(${index})">
+                            Editar
+                        </button>
+
+                        <button class="excluir"
+                            onclick="excluirAgendamento(${index})">
+                            Excluir
+                        </button>
+
+                    </td>
+
+                </tr>
+            `;
+
+        });
+
+    }
+
+    // SALVAR AGENDAMENTO
+
+    function salvarAgendamento(){
+
+        const nome =
+            document.getElementById("nome").value;
+
+        const telefone =
+            document.getElementById("telefone").value;
+
+        const especialidade =
+            document.getElementById("especialidade").value;
+
+        if(nome == "" || telefone == "" || especialidade == ""){
+            alert("Preencha todos os campos!");
+            return;
+        }
+
+        let agendamentos =
+            JSON.parse(localStorage.getItem("agendamentos")) || [];
+
+        const novoAgendamento = {
+            nome,
+            telefone,
+            especialidade
+        };
+
+        // ALTERAÇÃO
+        if(indiceEdicao >= 0){
+
+            agendamentos[indiceEdicao] = novoAgendamento;
+
+            indiceEdicao = -1;
+
+        }else{
+
+            // NOVO CADASTRO
+            agendamentos.push(novoAgendamento);
+
+        }
+
+        localStorage.setItem(
+            "agendamentos",
+            JSON.stringify(agendamentos)
+        );
+
+        limparCampos();
+
+        carregarAgendamentos();
+
+    }
+
+    // EDITAR
+    function editarAgendamento(index){
+
+        const agendamentos =
+            JSON.parse(localStorage.getItem("agendamentos")) || [];
+
+        document.getElementById("nome").value =
+            agendamentos[index].nome;
+
+        document.getElementById("telefone").value =
+            agendamentos[index].telefone;
+
+        document.getElementById("especialidade").value =
+            agendamentos[index].especialidade;
+
+        indiceEdicao = index;
+
+    }
+
+    // EXCLUIR
+   
+    function excluirAgendamento(index){
+
+        let agendamentos =
+            JSON.parse(localStorage.getItem("agendamentos")) || [];
+
+        agendamentos.splice(index, 1);
+
+        localStorage.setItem(
+            "agendamentos",
+            JSON.stringify(agendamentos)
+        );
+
+        carregarAgendamentos();
+
+    }
+
+    // LIMPAR CAMPOS
+
+    function limparCampos(){
+
+        document.getElementById("nome").value = "";
+
+        document.getElementById("telefone").value = "";
+
+        document.getElementById("especialidade").value = "";
+
+    }
+
+    // GERAR TXT
+
+    function baixarTXT(){
+
+        const agendamentos =
+            JSON.parse(localStorage.getItem("agendamentos")) || [];
+
+        if(agendamentos.length === 0){
+            alert("Nenhum agendamento cadastrado!");
+            return;
+        }
+
+        let texto = "===== AGENDAMENTOS =====\n\n";
+
+        agendamentos.forEach((agendamento, index) => {
+
+            texto +=
+            `Agendamento ${index + 1}\n` +
+            `Nome: ${agendamento.nome}\n` +
+            `Telefone: ${agendamento.telefone}\n` +
+            `Especialidade: ${agendamento.especialidade}\n\n`;
+
+        });
+
+        const blob = new Blob(
+            [texto],
+            { type: "text/plain" }
+        );
+
+        const link =
+            document.createElement("a");
+
+        link.href =
+            URL.createObjectURL(blob);
+
+        link.download =
+            "agendamentos.txt";
+
+        link.click();
+
+    }
+
+    // INICIAR SISTEMA
+
+    carregarAgendamentos();
+
+</script>
+
+</body>
+</html>
